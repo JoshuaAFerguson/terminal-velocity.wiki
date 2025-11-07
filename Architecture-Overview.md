@@ -450,7 +450,7 @@ SSH Connect → Auth Handler → Validate → Create Session
 ### Docker Setup
 
 ```
-docker-compose.yml:
+docker compose.yml:
   - PostgreSQL container
   - Terminal Velocity server container
   - Shared network
