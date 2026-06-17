@@ -37,10 +37,10 @@ ssh -p 2222 username@localhost
 ### Manual Installation
 
 #### Prerequisites
-- **Go 1.23+** - [Install Go](https://golang.org/doc/install)
-- **PostgreSQL 14+** - For persistent universe (optional for testing)
+- **Go 1.24+** - [Install Go](https://golang.org/doc/install) (see `go.mod` for the exact required version)
+- **PostgreSQL 14+** - Required for persistent state; the game needs a database to run
 - **Git** - For cloning the repository
-- **Make** - For using Makefile commands (optional)
+- **Make** - For using Makefile commands (optional, you can `go build` directly)
 
 #### Step 1: Install Go
 
@@ -114,8 +114,15 @@ game:
   enable_pvp: true        # Enable player combat
 
 database:
-  url: "postgres://terminal_velocity:password@localhost:5432/terminal_velocity?sslmode=disable"
+  host: "localhost"
+  port: 5432
+  user: "terminal_velocity"
+  database: "terminal_velocity"
+  # Leave `password` unset and supply DB_PASSWORD via env for better hygiene.
 ```
+
+Env vars `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSLMODE`
+are honored as fallbacks for any field you leave out of the YAML.
 
 #### Step 6: Run Server
 
@@ -138,27 +145,30 @@ The server will start on port 2222.
 Connect to any Terminal Velocity server using SSH:
 
 ```bash
-ssh -p 2222 username@server-address
+ssh -p 2222 any-user@server-address
 ```
+
+The SSH-layer username is **not** used for authentication — the server accepts
+any SSH identity and prompts for your game username and password inside the
+TUI's login screen. Using your real game username in the `ssh` command is a
+nice convention but not required.
 
 **Examples:**
 ```bash
 # Local server
-ssh -p 2222 player@localhost
+ssh -p 2222 tester@localhost
 
 # Remote server
-ssh -p 2222 player@game.example.com
-
-# With specific username
-ssh -p 2222 john@localhost
+ssh -p 2222 tester@game.example.com
 ```
 
 ### First Connection
 
 When connecting for the first time:
-1. You'll see a welcome screen
-2. Choose "Register New Account" if you don't have one
-3. Or "Login" if you already have an account
+1. The login screen appears
+2. Tab to **Create New Account** to register (available when the server's
+   `AllowRegistration` is enabled)
+3. Or type your username, Tab, type your password, Tab to **Login**, Enter
 
 ---
 
@@ -377,7 +387,11 @@ Now that you're set up, explore these guides:
 - **Report bugs**: Use GitHub Issues
 
 ### Performance Issues
-- **Terminal size**: Ensure terminal is at least 80x24
+- **Terminal size**: The TUI adapts to the connected terminal via SSH
+  `pty-req` / `window-change` events. 80×24 is the hard minimum; 120×40 or
+  bigger is recommended — several screens were designed for wider layouts and
+  will truncate long rows at 80 cols. The UI also re-renders live when you
+  resize your terminal mid-session.
 - **SSH quality**: Poor connection may cause lag
 - **Server load**: High player count may slow server
 
